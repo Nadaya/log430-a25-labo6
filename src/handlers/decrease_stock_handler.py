@@ -27,7 +27,17 @@ class DecreaseStockHandler(Handler):
                     "operation": "-"
                 },
             """
-            response_ok = True
+            payload = {
+                "items": self.order_item_data,
+                "operation": "-"
+            }
+
+            response = requests.post(
+                f"{config.API_GATEWAY_URL}/store-manager-api/stocks",
+                json=payload,
+                headers={"Content-Type": "application/json"}
+            )
+
             if response_ok:
                 self.logger.debug("La sortie des articles du stock a réussi")
                 return OrderSagaState.CREATING_PAYMENT
@@ -42,5 +52,24 @@ class DecreaseStockHandler(Handler):
     def rollback(self):
         """ Call StoreManager to revert stock check out (in other words, check-in the previously checked-out product and quantity) """
         # TODO: effectuer une requête à /stocks pour modifier le stock
-        self.logger.debug("L'entrée des articles dans le stock a réussi")
+        try : 
+            payload = {
+                "items": self.order_item_data,
+                "operation": "-"
+            }
+
+            reponse = request.post(
+                f"{config.API_GATEWAY_URL}/store-manager-api/stocks",
+                json=payload,
+                headers={"Content-Type": "application/json"}
+            )
+
+            if reponse.ok : 
+                self.logger.debug("Resaturation du stock OK")
+            else : 
+                self.logger.error(f"Erreur {response.status_code} lors de la restauration du stock : {response.text}")
+            
+        except Exception as e:
+            self.logger.error("La restauration du stock a échoué : " + str(e))
+
         return OrderSagaState.CANCELLING_ORDER

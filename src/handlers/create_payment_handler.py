@@ -25,13 +25,33 @@ class CreatePaymentHandler(Handler):
             """
             GET my-api-gateway-address/order/{id} ...
             """
+            order_reponse = requests.get(
+                f"{config.API_GATEWAY_URL}/store-manager-api/orders/{self.order_id}", 
+                headers={'Content-Type': 'application/json'}
+            )
+
+            if not order_respond.ok : 
+                self.logger.error(f"Impossible de récupérer la commande : {order_response.status_code}")
+
+            order_data = order_response.json()
+            self.total_amount = order_data.get("total_amount",0)  
 
             # TODO: effectuer une requête à /payments pour créer une transaction de paiement
             """
             POST my-api-gateway-address/payments ...
             json={ voir collection Postman pour en savoir plus ... }
             """
-            response_ok = True
+            payment_payload = {
+                "order_id": self.order_id,
+                "user_id": self.order_data.get("user_id"),
+                "amount": self.total_amount
+            }
+
+            response_ok = requests.post(
+                f"{config.API_GATEWAY_URL}/payment-api/payments/{self.order_id}", 
+                headers={'Content-Type': 'application/json'}                
+            )
+
             if response_ok:
                 self.logger.debug("La création d'une transaction de paiement a réussi")
                 return OrderSagaState.COMPLETED
