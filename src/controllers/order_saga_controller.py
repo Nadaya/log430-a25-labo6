@@ -36,14 +36,16 @@ class OrderSagaController(Controller):
                 self.current_saga_state = self.create_order_handler.run()
 
             elif self.current_saga_state == OrderSagaState.DECREASING_STOCK:
-                self.increase_stock_handler = DecreaseStockHandler(order_data["items"])
-                self.current_saga_state = self.increase_stock_handler.run()
+                self.decrease_stock_handler = DecreaseStockHandler(order_data["items"])
+                self.current_saga_state = self.decrease_stock_handler.run()
 
             elif self.current_saga_state == OrderSagaState.CREATING_PAYMENT:
+                self.create_payment_handler = CreatePaymentHandler(order_id, order_data)
                 self.current_saga_state = self.create_payment_handler.run()
 
             elif self.current_saga_state == OrderSagaState.INCREASING_STOCK:
-                self.current_saga_state = self.increase_stock_handler.run()
+                self.decrease_stock_handler = DecreaseStockHandler(order_data["items"])
+                self.current_saga_state = self.decrease_stock_handler.rollback()
 
             elif self.current_saga_state == OrderSagaState.CANCELLING_ORDER:
                 self.current_saga_state = self.create_order_handler.rollback()
